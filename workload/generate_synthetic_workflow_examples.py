@@ -473,7 +473,12 @@ if __name__ == "__main__":
 
         # generate workflow trace archive traces
         wta_trace_dir = Path(__file__).parent / "workflow_trace_archive_traces"
-        wta_traces = ["Galaxy.zip"]
+        wta_traces = [
+            "Galaxy.zip",
+            "shell_parquet.zip",
+            "spec_trace-1_parquet.zip",
+            "spec_trace-2_parquet.zip",
+        ]
 
         for wta_trace in tqdm(wta_traces, desc="Generating WTA workflow traces..."):
             trace_path = wta_trace_dir / wta_trace
