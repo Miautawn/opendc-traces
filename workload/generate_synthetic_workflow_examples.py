@@ -24,6 +24,7 @@ from schemas.workload_schema_v5 import workload_schema
 from tqdm import tqdm
 from utils.real_worl_workflow_utils import get_tasks_from_seed_file
 from utils.visualize_workflow import visualize_dag
+from utils.workflow_trace_archive import generate_wta_to_opendc_trace
 from utils.write_workload_trace import writeTrace
 
 
@@ -642,7 +643,7 @@ if __name__ == "__main__":
             sweep_plan.append(("real_world_sipht", {"n": n}))
 
         # run the plan
-        for func, params in tqdm(sweep_plan, desc="Generating workflows..."):
+        for func, params in tqdm(sweep_plan, desc="Generating synthetic workflows..."):
             df_t, df_f, name = generate_workflow(func, params)
             df_t = fill_children(df_t)
 
@@ -666,5 +667,20 @@ if __name__ == "__main__":
                 write=write,
                 visualize=visualize,
             )
+
+        # generate workflow trace archive traces
+        wta_trace_dir = Path(__file__).parent / "workflow_trace_archive_traces"
+        wta_traces = ["Galaxy.zip"]
+
+        for wta_trace in tqdm(wta_traces, desc="Generating WTA workflow traces..."):
+            trace_path = wta_trace_dir / wta_trace
+            meta_df, tasks_df, fragments_df = generate_wta_to_opendc_trace(trace_path)
+
+            write_dir_name = "wta_" + trace_path.stem.lower()
+            writeTrace(
+                tasks_df, fragments_df, workload_schema, write_dir / write_dir_name
+            )
+
+            meta_df.to_parquet(write_dir / write_dir_name / "meta.parquet")
 
     run_sweep(write=True, visualize=True, write_dir=Path("synthetic_workflow_traces"))
