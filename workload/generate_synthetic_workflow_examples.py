@@ -87,16 +87,26 @@ def generate_workflow(kind: str, params: dict):
         return df_tasks, df_fragments, kind
 
     if kind == "mostly_parallel":
+        """
+        Generate a mostly parallel workflow with multi-day tasks.
+        
+        Many independent tasks feeding into a single aggregation task.
+        Ideal for testing carbon-aware scheduling with high parallelism.
+        Worker tasks: 2-4 hours, Aggregation: 1 hour
+        """
         n = int(params.get("n", 12))
         tasks = []
         fragments = []
         for i in range(n):
-            tasks.append([i, start_time_ms, 60_000, 1, 1_000, 500, [], []])
-            fragments.append([i, 60_000, 0.5])
+            # Worker tasks: 2-4 hours (7,200,000 - 14,400,000 ms)
+            worker_duration = 7_200_000 + random.randint(0, 7_200_000)
+            tasks.append([i, start_time_ms, worker_duration, 1, 1_000, 500, [], []])
+            fragments.append([i, worker_duration, 0.5])
         agg_id = n
         parents = list(range(n))
-        tasks.append([agg_id, start_time_ms, 30_000, 1, 500, 200, parents, []])
-        fragments.append([agg_id, 30_000, 0.2])
+        # Aggregation task: 1 hour (3,600,000 ms)
+        tasks.append([agg_id, start_time_ms, 3_600_000, 1, 500, 200, parents, []])
+        fragments.append([agg_id, 3_600_000, 0.2])
         df_tasks = pd.DataFrame(
             tasks,
             columns=[
@@ -115,13 +125,21 @@ def generate_workflow(kind: str, params: dict):
         return df_tasks, df_fragments, "mostly_parallel"
 
     if kind == "highly_dependent":
+        """
+        Generate a long dependency chain spanning multiple days.
+        
+        Each task depends on the previous one, creating a sequential workflow.
+        With multi-day durations, this tests carbon-aware scheduling along a critical path.
+        """
         length = int(params.get("length", 10))
         tasks = []
         fragments = []
         parents = []
         for i in range(length):
-            tasks.append([i, start_time_ms, 120_000, 1, 1000, 500, parents.copy(), []])
-            fragments.append([i, 120_000, 1.0])
+            # Task duration: 2-8 hours (7,200,000 - 28,800,000 ms) for multi-day chains
+            duration = 7_200_000 + random.randint(0, 21_600_000)
+            tasks.append([i, start_time_ms, duration, 1, 1000, 500, parents.copy(), []])
+            fragments.append([i, duration, 1.0])
             parents = [i]
         df_tasks = pd.DataFrame(
             tasks,
@@ -141,8 +159,15 @@ def generate_workflow(kind: str, params: dict):
         return df_tasks, df_fragments, "highly_dependent"
 
     if kind == "long_workload":
+        """
+        Generate independent long-running tasks for multi-day carbon testing.
+        
+        All tasks are independent (no dependencies), testing carbon-aware 
+        scheduling with pure parallelization opportunities.
+        Default: 3-hour tasks for multi-day workflows.
+        """
         n = int(params.get("n", 6))
-        duration_ms = int(params.get("duration_ms", 3_600_000))
+        duration_ms = int(params.get("duration_ms", 10_800_000))  # Default 3 hours (was 1 hour)
         tasks = []
         fragments = []
         for i in range(n):
@@ -166,6 +191,13 @@ def generate_workflow(kind: str, params: dict):
         return df_tasks, df_fragments, "long_workload"
 
     if kind == "balanced_tree":
+        """
+        Generate a balanced tree workflow spanning multiple days.
+        
+        Tree structure with variable task durations to test carbon-aware 
+        scheduling with hierarchical dependencies.
+        Root task: 1-2 hours, Child tasks: 30min-2 hours
+        """
         depth = int(params.get("depth", 3))
         branching = int(params.get("branching", 2))
         tasks = []
@@ -173,8 +205,10 @@ def generate_workflow(kind: str, params: dict):
         next_id = 0
         level_nodes = []
         root = next_id
-        tasks.append([root, start_time_ms, 30_000, 1, 1000, 500, [], []])
-        fragments.append([root, 30_000, 0.5])
+        # Root task: 1-2 hours (3,600,000 - 7,200,000 ms)
+        root_duration = 3_600_000 + random.randint(0, 3_600_000)
+        tasks.append([root, start_time_ms, root_duration, 1, 1000, 500, [], []])
+        fragments.append([root, root_duration, 0.5])
         level_nodes = [root]
         next_id += 1
         for d in range(depth):
@@ -182,10 +216,12 @@ def generate_workflow(kind: str, params: dict):
             for parent in level_nodes:
                 for b in range(branching):
                     nid = next_id
+                    # Child tasks: 30min-2 hours (1,800,000 - 7,200,000 ms)
+                    child_duration = 1_800_000 + random.randint(0, 5_400_000)
                     tasks.append(
-                        [nid, start_time_ms, 30_000, 1, 500, 200, [parent], []]
+                        [nid, start_time_ms, child_duration, 1, 500, 200, [parent], []]
                     )
-                    fragments.append([nid, 30_000, 0.3])
+                    fragments.append([nid, child_duration, 0.3])
                     new_level.append(nid)
                     next_id += 1
             level_nodes = new_level
@@ -207,6 +243,12 @@ def generate_workflow(kind: str, params: dict):
         return df_tasks, df_fragments, "balanced_tree"
 
     if kind == "random_dag":
+        """
+        Generate a random DAG workflow spanning multiple days.
+        
+        Random dependency structure for stress testing carbon-aware scheduling.
+        Task durations: 1-3 hours for multi-day workflows.
+        """
         n = int(params.get("n", 15))
         edge_prob = float(params.get("edge_prob", 0.12))
         seed = params.get("seed", None)
@@ -220,11 +262,13 @@ def generate_workflow(kind: str, params: dict):
                     parents_map[j].append(i)
         for i in range(n):
             p = parents_map[i]
+            # Task duration: 1-3 hours (3,600,000 - 10,800,000 ms)
+            duration = 3_600_000 + random.randint(0, 7_200_000)
             tasks.append(
                 [
                     i,
                     start_time_ms,
-                    45_000 + random.randint(0, 60_000),
+                    duration,
                     1,
                     1000 + random.random() * 500,
                     500 + random.randint(0, 2000),
@@ -232,7 +276,7 @@ def generate_workflow(kind: str, params: dict):
                     [],
                 ]
             )
-            fragments.append([i, 45_000, 0.5 + random.random()])
+            fragments.append([i, duration, 0.5 + random.random()])
         df_tasks = pd.DataFrame(
             tasks,
             columns=[
@@ -249,6 +293,143 @@ def generate_workflow(kind: str, params: dict):
         df_fragments = pd.DataFrame(fragments, columns=["id", "duration", "cpu_usage"])
         df_tasks["submission_time"] = start_time_ms
         return df_tasks, df_fragments, "random_dag"
+    
+    if kind == "carbon_test_long":
+        """
+        Generate a long-running workflow spanning multiple days for carbon-aware testing.
+        
+        Features:
+        - 100+ tasks with longer individual runtimes (1-4 hours each)
+        - Moderate dependencies (25% edge probability) for chain formation
+        - Expected critical path: 2-4 days
+        - Spans multiple daily carbon intensity cycles (48-96 hours)
+        """
+        n = int(params.get("n", 100))
+        edge_prob = float(params.get("edge_prob", 0.25))
+        seed = params.get("seed", 0)
+        
+        random.seed(seed)
+        tasks = []
+        fragments = []
+        parents_map = {i: [] for i in range(n)}
+        
+        # Build DAG structure
+        for i in range(n):
+            for j in range(i + 1, n):
+                if random.random() < edge_prob:
+                    parents_map[j].append(i)
+        
+        # Create tasks with longer durations (1-4 hours) to span multiple days
+        for i in range(n):
+            p = parents_map[i]
+            # Task duration: 1-4 hours (3,600,000 - 14,400,000 ms)
+            duration = 3_600_000 + random.randint(0, 10_800_000)
+            cpu_count = random.choice([1, 2, 4])  # Varying CPU requirements
+            
+            tasks.append([
+                i,
+                start_time_ms,
+                duration,
+                cpu_count,
+                1000 + random.random() * 2000,
+                1000 + random.randint(0, 8000),
+                p,
+                [],
+            ])
+            fragments.append([i, duration, 0.3 + random.random() * 1.2])
+        
+        df_tasks = pd.DataFrame(
+            tasks,
+            columns=[
+                "id",
+                "submission_time",
+                "duration",
+                "cpu_count",
+                "cpu_capacity",
+                "mem_capacity",
+                "parents",
+                "children",
+            ],
+        )
+        df_fragments = pd.DataFrame(fragments, columns=["id", "duration", "cpu_usage"])
+        df_tasks["submission_time"] = start_time_ms
+        return df_tasks, df_fragments, "carbon_test_long"
+    
+    if kind == "carbon_test_chains":
+        """
+        Generate a workflow with explicit long dependency chains for chain-aware testing.
+        
+        Features:
+        - Multiple long chains (each 10-15 tasks deep)
+        - Some parallelism at each level (2-3 independent chains)
+        - Chain tasks have 15-45 minute durations
+        - Expected critical path: 5-10 hours
+        - Ideal for testing chain-level carbon-aware optimization
+        """
+        num_chains = int(params.get("num_chains", 3))
+        chain_length = int(params.get("chain_length", 12))
+        seed = params.get("seed", 0)
+        
+        random.seed(seed)
+        tasks = []
+        fragments = []
+        task_id = 0
+        
+        # Create multiple parallel chains
+        for chain_idx in range(num_chains):
+            parent_id = None
+            for depth in range(chain_length):
+                # Task duration: 15-45 minutes
+                duration = 900_000 + random.randint(0, 1_800_000)
+                cpu_count = random.choice([1, 2])
+                
+                parents = [parent_id] if parent_id is not None else []
+                
+                tasks.append([
+                    task_id,
+                    start_time_ms,
+                    duration,
+                    cpu_count,
+                    1500 + random.random() * 1000,
+                    2000 + random.randint(0, 4000),
+                    parents,
+                    [],
+                ])
+                fragments.append([task_id, duration, 0.5 + random.random() * 0.8])
+                
+                parent_id = task_id
+                task_id += 1
+        
+        # Add a final aggregation task that depends on all chain endings
+        chain_end_ids = list(range(chain_length - 1, task_id, chain_length))
+        tasks.append([
+            task_id,
+            start_time_ms,
+            300_000,  # 5 minute aggregation
+            2,
+            2000,
+            4000,
+            chain_end_ids,
+            [],
+        ])
+        fragments.append([task_id, 300_000, 1.0])
+        
+        df_tasks = pd.DataFrame(
+            tasks,
+            columns=[
+                "id",
+                "submission_time",
+                "duration",
+                "cpu_count",
+                "cpu_capacity",
+                "mem_capacity",
+                "parents",
+                "children",
+            ],
+        )
+        df_fragments = pd.DataFrame(fragments, columns=["id", "duration", "cpu_usage"])
+        df_tasks["submission_time"] = start_time_ms
+        return df_tasks, df_fragments, "carbon_test_chains"
 
     raise ValueError(f"Unknown workflow kind: {kind}")
 
@@ -299,7 +480,7 @@ def _write_three_variants(
             print(f"Visualization failed for {base_name} original: {e}")
 
     # default deadline variant: uniform deadline based on critical path + padding
-    def compute_uniform_deadline_for_df(df, padding_ms: int = 60_000_000):
+    def compute_uniform_deadline_for_df(df, padding_ms: int = 86_400_000):  # 24 hours padding for carbon optimization
         df2 = normalize_lists(df)
         start_time = int(df2["submission_time"].min())
         # build graph and compute critical path
@@ -435,6 +616,22 @@ if __name__ == "__main__":
                 for seed in [0, 1]:
                     sweep_plan.append(
                         ("random_dag", {"n": n, "edge_prob": p, "seed": seed})
+                    )
+
+        # carbon_test_long: long-running workflows for carbon testing (4-8 hours)
+        for n in [80, 120]:
+            for p in [0.20, 0.30]:
+                for seed in [0, 1]:
+                    sweep_plan.append(
+                        ("carbon_test_long", {"n": n, "edge_prob": p, "seed": seed})
+                    )
+
+        # carbon_test_chains: explicit chain structures for chain-aware testing
+        for num_chains in [2, 4]:
+            for chain_length in [10, 15]:
+                for seed in [0, 1]:
+                    sweep_plan.append(
+                        ("carbon_test_chains", {"num_chains": num_chains, "chain_length": chain_length, "seed": seed})
                     )
 
         # real world scientific topologies: vary the number of tasks

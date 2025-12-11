@@ -83,7 +83,11 @@ def visualize_dag(df_tasks, title: Optional[str] = None, figsize=(8, 6), save_pa
     for n in G.nodes():
         d = G.nodes[n].get("duration")
         try:
-            durations.append(max(100, float(d) / 1000.0))
+            # Convert ms to hours, take square root for better visual scaling
+            duration_hours = float(d) / 3_600_000.0
+            # Scale: 1hr=100px, 4hr=200px, 16hr=400px, 64hr=800px
+            size = max(100, min(1000, duration_hours ** 0.5 * 100))
+            durations.append(size)
         except Exception:
             durations.append(300)
 
