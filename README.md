@@ -1,9 +1,19 @@
 <img src="misc/logo.png" alt="Logo">
 
+- [Energyless Workflow Traces](#energyless-workflow-traces)
+- [Setup](#setup)
+- [How to use](#how-to-use)
+- [Workflow Details](#workflow-details)
+  - [Fundamental-topology synthetic traces](#fundamental-topology-synthetic-traces)
+  - [Scientific-topology synthetic traces](#scientific-topology-synthetic-traces)
+  - [Real-world WTA traces](#real-world-wta-traces)
+- [References](#references)
+
+## Energyless Workflow Traces
 This is a fork of the orignal OpenDC traces repository repurposed for the [Energyless](https://github.com/she-shank/energyless) project. 
 
 This fork extends the original code to enable the creation of the following **workflow** traces:
-- Diverse principle-topology synthetic traces (e.g. branching trees, long sequential chains, parallel stars)
+- Diverse fundamental-topology synthetic traces (e.g. branching trees, long sequential chains, parallel stars)
 - Diverse scientific-toplogy synthetic traces (e.g. MONTAGE, SIPHT, etc.) [[1]](#1)
 - Select real-world traces from the [Workflow Trace Archive](https://wta.atlarge-research.com/) [[3]](#3)
 
@@ -47,7 +57,7 @@ The resulting traces will be stored in the `synthetic_workflow_traces` output di
 
 ## Workflow Details
 
-### Principle-topology synthetic traces
+### Fundamental-topology synthetic traces
 
 **Balanced Tree**  
 *A tree-shaped workflow with hierarchical dependencies.*
