@@ -187,6 +187,8 @@ For each of the trace toplogy, we produce 3 variants:
 1. No task deadline (not defferable)
 2. Task deadline (critical path + 24h padding) (defferable)
 
+Additionally, the fragments are created rudamentary: each task has single fragment where `fragment.cpu_usage = tasks.cpu_capacity`
+
 ### Scientific-topology synthetic traces
 
 We've taken inspiration from S. Abrishami et al. [[1]](#1) and collected the same scientific workflow toplogy traces that they used in their experiments. The traces themselves originally belong to and were taken from Pegasus project [[2]](#2) [workflow galery](https://pegasus.isi.edu/workflow_gallery/).
@@ -247,6 +249,8 @@ For each of the trace toplogy, we produce 3 variants:
 1. No task deadline (not defferable)
 2. Task deadline (critical path + 24h padding) (defferable)
 
+Additionally, the fragments are created rudamentary: each task has single fragment where `fragment.cpu_usage = tasks.cpu_capacity`
+
 ### Real-world WTA traces
 
 Finally, we take select real-world workflow traces from the [Workflow Trace Archive](https://wta.atlarge-research.com/) [[3]](#3) and parse them out into OpenDC format.
@@ -283,7 +287,7 @@ Trace parameters:
 | mem_capacity | native or 10MB-10GB if missing                                                                                     |
 | deadline     | **latest start time** of each task, where target finish time is the critical path * 1.5 of the parent **workflow** |
 
-
+Additionally, the fragments are created rudamentary: each task has single fragment where `fragment.cpu_usage = tasks.cpu_capacity`
 
 ## References
 <a id="1">[1]</a> 
